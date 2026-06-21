@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JSON Formatter &amp; Validator</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --panel: #ffffff;
+      --text: #162033;
+      --muted: #64748b;
+      --border: #d8e0ec;
+      --accent: #4f46e5;
+      --accent-dark: #3730a3;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #047857;
+      --success-bg: #ecfdf5;
+      --shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top left, rgba(79, 70, 229, 0.12), transparent 34rem),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+
+    .page {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+      padding: 48px 20px 28px;
+    }
+
+    header {
+      margin-bottom: 26px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(2rem, 5vw, 3.4rem);
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    .description {
+      margin: 0 auto;
+      max-width: 720px;
+      color: var(--muted);
+      font-size: 1.04rem;
+    }
+
+    main {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(216, 224, 236, 0.9);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: clamp(18px, 3vw, 28px);
+      backdrop-filter: blur(12px);
+    }
+
+    .editor-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .field {
+      min-width: 0;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      color: #334155;
+      font-weight: 700;
+    }
+
+    textarea,
+    pre {
+      width: 100%;
+      min-height: 420px;
+      margin: 0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fbfdff;
+      color: #0f172a;
+      font: 0.95rem/1.55 Consolas, Monaco, "Courier New", monospace;
+      tab-size: 2;
+    }
+
+    textarea {
+      display: block;
+      padding: 16px;
+      resize: vertical;
+      outline: none;
+      transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+      background: #ffffff;
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.14);
+    }
+
+    pre {
+      overflow: auto;
+      padding: 16px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin: 20px 0;
+    }
+
+    button,
+    .footer-link {
+      appearance: none;
+      border: 0;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 18px;
+      font: inherit;
+      font-weight: 700;
+      text-decoration: none;
+      transition: transform 140ms ease, background 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    button:hover,
+    .footer-link:hover {
+      transform: translateY(-1px);
+    }
+
+    .primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .primary:hover {
+      background: var(--accent-dark);
+    }
+
+    .secondary {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: #243044;
+    }
+
+    .secondary:hover {
+      border-color: #b8c3d4;
+      background: #f8fafc;
+    }
+
+    .status {
+      min-height: 28px;
+      margin: 0 0 16px;
+      border-radius: 8px;
+      padding: 0;
+      color: var(--muted);
+      font-weight: 650;
+    }
+
+    .status:not(:empty) {
+      padding: 10px 12px;
+    }
+
+    .status.error {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .status.success {
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 14px 18px;
+      margin-top: 26px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .footer-link {
+      background: #111827;
+      color: #ffffff;
+    }
+
+    .footer-link:hover {
+      background: #000000;
+    }
+
+    footer a:not(.footer-link) {
+      color: var(--accent-dark);
+      font-weight: 700;
+    }
+
+    @media (max-width: 820px) {
+      .page {
+        padding-top: 32px;
+      }
+
+      .editor-grid {
+        grid-template-columns: 1fr;
+      }
+
+      textarea,
+      pre {
+        min-height: 300px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .actions {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      button,
+      .footer-link {
+        width: 100%;
+      }
+
+      footer {
+        align-items: stretch;
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <h1>JSON Formatter &amp; Validator</h1>
+      <p class="description">Paste raw JSON, validate it instantly, and copy a clean two-space formatted version.</p>
+    </header>
+
+    <main>
+      <section class="editor-grid" aria-label="JSON formatter workspace">
+        <div class="field">
+          <label for="jsonInput">Raw JSON</label>
+          <textarea id="jsonInput" spellcheck="false" placeholder='Paste JSON here, for example: {"name":"Digital Heroes","active":true}'></textarea>
+        </div>
+
+        <div class="field">
+          <label for="jsonOutput">Formatted Output</label>
+          <pre id="jsonOutput" aria-live="polite"></pre>
+        </div>
+      </section>
+
+      <div class="actions">
+        <button class="primary" id="formatButton" type="button">Format JSON</button>
+        <button class="secondary" id="copyButton" type="button">Copy Output</button>
+        <button class="secondary" id="clearButton" type="button">Clear</button>
+      </div>
+
+      <p class="status" id="statusMessage" aria-live="polite"></p>
+    </main>
+
+    <footer>
+      <a class="footer-link" href="https://digitalheroesco.com" target="_blank" rel="noopener noreferrer">Built for Digital Heroes</a>
+      <span>Rangaswamy Jangam</span>
+      <a href="mailto:rangaswamyjngm@gmail.com">My Mail</a>
+    </footer>
+  </div>
+
+  <script>
+    const input = document.getElementById("jsonInput");
+    const output = document.getElementById("jsonOutput");
+    const statusMessage = document.getElementById("statusMessage");
+    const formatButton = document.getElementById("formatButton");
+    const copyButton = document.getElementById("copyButton");
+    const clearButton = document.getElementById("clearButton");
+
+    let confirmationTimer;
+
+    function setStatus(message, type) {
+      statusMessage.textContent = message;
+      statusMessage.className = type ? "status " + type : "status";
+    }
+
+    function formatJson() {
+      const rawJson = input.value.trim();
+
+      clearTimeout(confirmationTimer);
+
+      if (!rawJson) {
+        output.textContent = "";
+        setStatus("Please paste JSON before formatting.", "error");
+        return;
+      }
+
+      try {
+        const parsed = JSON.parse(rawJson);
+        output.textContent = JSON.stringify(parsed, null, 2);
+        setStatus("JSON is valid and formatted.", "success");
+      } catch (error) {
+        output.textContent = "";
+        setStatus("Invalid JSON: " + error.message, "error");
+      }
+    }
+
+    async function copyOutput() {
+      const formattedJson = output.textContent;
+
+      clearTimeout(confirmationTimer);
+
+      if (!formattedJson) {
+        setStatus("There is no formatted JSON to copy yet.", "error");
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(formattedJson);
+        setStatus("Copied!", "success");
+        confirmationTimer = setTimeout(function () {
+          setStatus("JSON is valid and formatted.", "success");
+        }, 1600);
+      } catch (error) {
+        setStatus("Copy failed: " + error.message, "error");
+      }
+    }
+
+    function clearAll() {
+      clearTimeout(confirmationTimer);
+      input.value = "";
+      output.textContent = "";
+      setStatus("", "");
+      input.focus();
+    }
+
+    formatButton.addEventListener("click", formatJson);
+    copyButton.addEventListener("click", copyOutput);
+    clearButton.addEventListener("click", clearAll);
+  </script>
+</body>
+</html>
